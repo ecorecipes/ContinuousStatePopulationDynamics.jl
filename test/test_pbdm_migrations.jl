@@ -1,96 +1,66 @@
 import OrdinaryDiffEq
+import PhysiologicallyBasedDemographicModels
 
-using Serialization
+const PBDM = PhysiologicallyBasedDemographicModels
 
 _solution_matrix(sol) = reduce(hcat, sol.u)
 
-const PBDM_PROJECT = normpath(joinpath(@__DIR__, "..", "..", "PhysiologicallyBasedDemographicModels.jl"))
-
-function _run_pbdm_reference(script::AbstractString)
-    mktemp() do path, io
-        close(io)
-        cmd = `$(Base.julia_cmd()) --project=$(PBDM_PROJECT) -e $script $path`
-        run(cmd)
-        open(path, "r") do ref_io
-            return deserialize(ref_io)
-        end
-    end
-end
-
 function _continuous_reference()
-    return _run_pbdm_reference("""
-using Serialization
-import OrdinaryDiffEq
-import PhysiologicallyBasedDemographicModels
-const PBDM = PhysiologicallyBasedDemographicModels
-
-dev = PBDM.LinearDevelopmentRate(10.0, 35.0)
-resource = PBDM.ContinuousSpecies(:plant;
-    k = [3],
-    τ = [100.0],
-    μ = [0.0],
-    dev_rate = [dev],
-    fr = PBDM.FraserGilbertResponse(0.8),
-    resp = PBDM.Q10Respiration(0.005, 2.0, 25.0),
-    demand_rate = 0.5,
-    intrinsic_rate = 0.5,
-    carrying_capacity = 1000.0,
-)
-prob = PBDM.ContinuousPBDMProblem(
-    species = [resource],
-    u0 = [100.0, 100.0, 100.0],
-    tspan = (0.0, 40.0),
-    T_forcing = 25.0,
-)
-sol = PBDM.solve_continuous(
-    prob;
-    alg = OrdinaryDiffEq.Tsit5(),
-    saveat = 1.0,
-    reltol = 1e-8,
-    abstol = 1e-10,
-)
-open(ARGS[1], "w") do io
-    serialize(io, (t = sol.t, u = sol.u))
-end
-""")
+    dev = PBDM.LinearDevelopmentRate(10.0, 35.0)
+    resource = PBDM.ContinuousSpecies(:plant;
+        k = [3],
+        τ = [100.0],
+        μ = [0.0],
+        dev_rate = [dev],
+        fr = PBDM.FraserGilbertResponse(0.8),
+        resp = PBDM.Q10Respiration(0.005, 2.0, 25.0),
+        demand_rate = 0.5,
+        intrinsic_rate = 0.5,
+        carrying_capacity = 1000.0,
+    )
+    prob = PBDM.ContinuousPBDMProblem(
+        species = [resource],
+        u0 = [100.0, 100.0, 100.0],
+        tspan = (0.0, 40.0),
+        T_forcing = 25.0,
+    )
+    sol = PBDM.solve_continuous(
+        prob;
+        alg = OrdinaryDiffEq.Tsit5(),
+        saveat = 1.0,
+        reltol = 1e-8,
+        abstol = 1e-10,
+    )
+    return (t = sol.t, u = sol.u)
 end
 
 function _pspm_reference()
-    return _run_pbdm_reference("""
-using Serialization
-import OrdinaryDiffEq
-import PhysiologicallyBasedDemographicModels
-const PBDM = PhysiologicallyBasedDemographicModels
+    growth = 0.2
+    mortality = 0.01
+    fecundity(x, E, t) = x > 1.5 ? 0.05 * x : 0.0
+    init_density(x) = x < 2.0 ? 10.0 : 0.0
 
-growth = 0.2
-mortality = 0.01
-fecundity(x, E, t) = x > 1.5 ? 0.05 * x : 0.0
-init_density(x) = x < 2.0 ? 10.0 : 0.0
-
-species = PBDM.PSPMSpecies(:daphnia;
-    x_birth = 0.5,
-    x_max = 5.0,
-    growth_rate = (x, E, t) -> growth,
-    mortality_rate = (x, E, t) -> mortality,
-    fecundity_rate = fecundity,
-    init_density = init_density,
-)
-prob = PBDM.PSPMProblem(
-    species = [species],
-    method = PBDM.FixedMeshUpwind(n_mesh = 40),
-    tspan = (0.0, 20.0),
-)
-sol = PBDM.solve_pspm(
-    prob;
-    alg = OrdinaryDiffEq.Tsit5(),
-    saveat = 1.0,
-    reltol = 1e-8,
-    abstol = 1e-10,
-)
-open(ARGS[1], "w") do io
-    serialize(io, (t = sol.t, u = sol.u))
-end
-""")
+    species = PBDM.PSPMSpecies(:daphnia;
+        x_birth = 0.5,
+        x_max = 5.0,
+        growth_rate = (x, E, t) -> growth,
+        mortality_rate = (x, E, t) -> mortality,
+        fecundity_rate = fecundity,
+        init_density = init_density,
+    )
+    prob = PBDM.PSPMProblem(
+        species = [species],
+        method = PBDM.FixedMeshUpwind(n_mesh = 40),
+        tspan = (0.0, 20.0),
+    )
+    sol = PBDM.solve_pspm(
+        prob;
+        alg = OrdinaryDiffEq.Tsit5(),
+        saveat = 1.0,
+        reltol = 1e-8,
+        abstol = 1e-10,
+    )
+    return (t = sol.t, u = sol.u)
 end
 
 @testset "PBDM pilot migrations" begin
