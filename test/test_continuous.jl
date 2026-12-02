@@ -6,8 +6,10 @@ using SciMLBase: DDEProblem, ODEProblem
     domain = ContinuousDomain(0.0, 1.0, 2)
 
     @testset "ContinuousIPMProblem to ODEProblem" begin
-        G = [-0.5 0.2;
-              0.1 -0.3]
+        G = [
+            -0.5 0.2;
+            0.1 -0.3
+        ]
         u0 = [1.0, 0.5]
         prob = ContinuousIPMProblem(G, domain, u0, (0.0, 2.0); source = [0.1, 0.0])
         odeprob = to_ode_problem(prob)
@@ -45,14 +47,20 @@ using SciMLBase: DDEProblem, ODEProblem
         odeprob = to_ode_problem(prob)
         du = zeros(2)
         odeprob.f(du, odeprob.u0, odeprob.p, 0.0)
-        @test sum(du) ≈ 0.0 atol = 1e-10
+        @test sum(du) ≈ 0.0 atol = 1.0e-10
     end
 
     @testset "DelayIPMProblem to DDEProblem" begin
-        G = [-0.5 0.0;
-              0.2 -0.1]
-        delay = DelayGeneratorTerm(1.0, [0.0 0.4;
-                                         0.0 0.0])
+        G = [
+            -0.5 0.0;
+            0.2 -0.1
+        ]
+        delay = DelayGeneratorTerm(
+            1.0, [
+                0.0 0.4;
+                0.0 0.0
+            ]
+        )
         history(p, t) = [2.0, 1.0]
         u0 = [1.0, 0.5]
 
@@ -71,11 +79,13 @@ using SciMLBase: DDEProblem, ODEProblem
     @testset "PSPMIPMProblem to ODEProblem" begin
         transport_domain = ContinuousDomain(0.0, 1.0, 3)
         n0 = [1.0, 2.0, 3.0]
-        prob = PSPMIPMProblem(transport_domain, n0, (0.0, 1.0);
+        prob = PSPMIPMProblem(
+            transport_domain, n0, (0.0, 1.0);
             velocity = z -> 1.0,
             mortality = 0.0,
             boundary_lower = 0.0,
-            source = 0.0)
+            source = 0.0
+        )
 
         odeprob = to_ode_problem(prob)
         @test odeprob isa ODEProblem
@@ -99,25 +109,31 @@ using SciMLBase: DDEProblem, ODEProblem
         n0 = [1.0, 2.0, 3.0]
         default = PSPMIPMProblem(transport_domain, n0, (0.0, 1.0); velocity = 1.0)
         @test default.discretization === FixedMeshUpwind()
-        agreeing = PSPMIPMProblem(transport_domain, n0, (0.0, 1.0); velocity = 1.0,
-            discretization = FixedMeshUpwind(n_mesh = 3))
+        agreeing = PSPMIPMProblem(
+            transport_domain, n0, (0.0, 1.0); velocity = 1.0,
+            discretization = FixedMeshUpwind(n_mesh = 3)
+        )
         du_default, du_agreeing = zeros(3), zeros(3)
         ode_default, ode_agreeing = to_ode_problem(default), to_ode_problem(agreeing)
         ode_default.f(du_default, ode_default.u0, ode_default.p, 0.0)
         ode_agreeing.f(du_agreeing, ode_agreeing.u0, ode_agreeing.p, 0.0)
         @test du_default == du_agreeing
-        @test_throws ArgumentError PSPMIPMProblem(transport_domain, n0, (0.0, 1.0); velocity = 1.0,
-            discretization = FixedMeshUpwind(n_mesh = 40))
+        @test_throws ArgumentError PSPMIPMProblem(
+            transport_domain, n0, (0.0, 1.0); velocity = 1.0,
+            discretization = FixedMeshUpwind(n_mesh = 40)
+        )
     end
 
     @testset "PSPMIPMProblem with auxiliary state" begin
         transport_domain = ContinuousDomain(0.0, 1.0, 2)
-        prob = PSPMIPMProblem(transport_domain, [2.0, 1.0], (0.0, 1.0);
+        prob = PSPMIPMProblem(
+            transport_domain, [2.0, 1.0], (0.0, 1.0);
             velocity = 0.0,
             mortality = (z, population, aux, p, t) -> fill(aux[1], length(z)),
             source = (z, population, aux, p, t) -> ones(length(z)),
             aux0 = [0.5],
-            auxiliary_rhs = (population, aux, p, t, domain) -> [sum(population) - aux[1]])
+            auxiliary_rhs = (population, aux, p, t, domain) -> [sum(population) - aux[1]]
+        )
 
         odeprob = to_ode_problem(prob)
         du = zeros(3)
@@ -131,8 +147,10 @@ using SciMLBase: DDEProblem, ODEProblem
         Gp = [-0.3 0.0; 0.3 -0.1]
 
         # generator and source as (p, t). A generic 2-arg callable matches (p, t).
-        prob_pt = ContinuousIPMProblem((p, t) -> [-p.decay 0.0; p.decay -0.1],
-            domain, u0, (0.0, 1.0); p = p, source = (p, t) -> [0.0, 0.05])
+        prob_pt = ContinuousIPMProblem(
+            (p, t) -> [-p.decay 0.0; p.decay -0.1],
+            domain, u0, (0.0, 1.0); p = p, source = (p, t) -> [0.0, 0.05]
+        )
         du = zeros(2)
         to_ode_problem(prob_pt).f(du, u0, p, 0.4)
         @test du ≈ Gp * u0 .+ [0.0, 0.05]
@@ -155,14 +173,20 @@ using SciMLBase: DDEProblem, ODEProblem
 
         # unsupported generator / source signatures error at lowering time
         @test_throws ArgumentError to_ode_problem(
-            ContinuousIPMProblem((a, b, c, d) -> zeros(2, 2), domain, u0, (0.0, 1.0)))
+            ContinuousIPMProblem((a, b, c, d) -> zeros(2, 2), domain, u0, (0.0, 1.0))
+        )
         @test_throws ArgumentError to_ode_problem(
-            ContinuousIPMProblem([-0.1 0.0; 0.0 -0.1], domain, u0, (0.0, 1.0);
-                source = (a, b, c, d) -> zeros(2)))
+            ContinuousIPMProblem(
+                [-0.1 0.0; 0.0 -0.1], domain, u0, (0.0, 1.0);
+                source = (a, b, c, d) -> zeros(2)
+            )
+        )
 
         # length mismatches surface as DimensionMismatch from the RHS
-        bad_src = ContinuousIPMProblem([-0.1 0.0; 0.0 -0.1], domain, u0, (0.0, 1.0);
-            source = (u, p, t) -> [0.0])
+        bad_src = ContinuousIPMProblem(
+            [-0.1 0.0; 0.0 -0.1], domain, u0, (0.0, 1.0);
+            source = (u, p, t) -> [0.0]
+        )
         @test_throws DimensionMismatch to_ode_problem(bad_src).f(zeros(2), u0, nothing, 0.0)
     end
 
@@ -213,18 +237,24 @@ using SciMLBase: DDEProblem, ODEProblem
         @test du ≈ -0.1 .* zz .* n0
 
         # boundary_lower as a (p, t) callable: constant inflow at the left face
-        prob_bf = PSPMIPMProblem(d, n0, (0.0, 1.0); velocity = 1.0,
-            boundary_lower = (p, t) -> 2.0)
+        prob_bf = PSPMIPMProblem(
+            d, n0, (0.0, 1.0); velocity = 1.0,
+            boundary_lower = (p, t) -> 2.0
+        )
         fill!(du, 0.0)
         to_ode_problem(prob_bf).f(du, n0, nothing, 0.0)
         @test du ≈ [-(1.0 - 2.0) / hh, 0.0, 0.0]
 
         # unsupported field / flux signatures error at lowering time
         @test_throws ArgumentError to_ode_problem(
-            PSPMIPMProblem(d, n0, (0.0, 1.0); velocity = (a, b, c, d, e, f, g) -> 0.0))
+            PSPMIPMProblem(d, n0, (0.0, 1.0); velocity = (a, b, c, d, e, f, g) -> 0.0)
+        )
         @test_throws ArgumentError to_ode_problem(
-            PSPMIPMProblem(d, n0, (0.0, 1.0); velocity = 1.0,
-                boundary_lower = (a, b, c, d, e, f) -> 0.0))
+            PSPMIPMProblem(
+                d, n0, (0.0, 1.0); velocity = 1.0,
+                boundary_lower = (a, b, c, d, e, f) -> 0.0
+            )
+        )
     end
 
     @testset "One-shot field/flux evaluators (extension contract)" begin
@@ -235,20 +265,32 @@ using SciMLBase: DDEProblem, ODEProblem
         pop = [1.0, 2.0, 3.0]
         aux = Float64[]
 
-        @test C._evaluate_spatial_field(0.5, pts, pop, aux, nothing, 0.0, Float64;
-            field_name = "mortality") == fill(0.5, 3)
-        @test C._evaluate_spatial_field((z, population, a, p, t) -> 2 .* z,
-            pts, pop, aux, nothing, 0.0, Float64; field_name = "source") ≈ 2 .* pts
-        @test C._evaluate_spatial_field(nothing, pts, pop, aux, nothing, 0.0, Float64;
-            field_name = "source") == zeros(3)
+        @test C._evaluate_spatial_field(
+            0.5, pts, pop, aux, nothing, 0.0, Float64;
+            field_name = "mortality"
+        ) == fill(0.5, 3)
+        @test C._evaluate_spatial_field(
+            (z, population, a, p, t) -> 2 .* z,
+            pts, pop, aux, nothing, 0.0, Float64; field_name = "source"
+        ) ≈ 2 .* pts
+        @test C._evaluate_spatial_field(
+            nothing, pts, pop, aux, nothing, 0.0, Float64;
+            field_name = "source"
+        ) == zeros(3)
 
         d = ContinuousDomain(0.0, 1.0, 3)
-        @test C._evaluate_boundary_flux(0.7, pop, aux, nothing, 0.0, d, Float64;
-            field_name = "boundary_lower") == 0.7
-        @test C._evaluate_boundary_flux((population, a, p, t, dom) -> sum(population),
-            pop, aux, nothing, 0.0, d, Float64; field_name = "boundary_lower") == 6.0
-        @test C._evaluate_boundary_flux(nothing, pop, aux, nothing, 0.0, d, Float64;
-            field_name = "boundary_upper") == 0.0
+        @test C._evaluate_boundary_flux(
+            0.7, pop, aux, nothing, 0.0, d, Float64;
+            field_name = "boundary_lower"
+        ) == 0.7
+        @test C._evaluate_boundary_flux(
+            (population, a, p, t, dom) -> sum(population),
+            pop, aux, nothing, 0.0, d, Float64; field_name = "boundary_lower"
+        ) == 6.0
+        @test C._evaluate_boundary_flux(
+            nothing, pop, aux, nothing, 0.0, d, Float64;
+            field_name = "boundary_upper"
+        ) == 0.0
 
         # auxiliary-rhs one-shot evaluator (used by the PSPM aux aggregator)
         aux_state = [0.5, 1.0]
@@ -256,15 +298,18 @@ using SciMLBase: DDEProblem, ODEProblem
             zeros(2)
         @test C._evaluate_auxiliary_rhs(
             (population, a, p, t, dom) -> [sum(population), a[1]],
-            pop, aux_state, nothing, 0.0, d, Float64) == [6.0, 0.5]
+            pop, aux_state, nothing, 0.0, d, Float64
+        ) == [6.0, 0.5]
         @test C._evaluate_auxiliary_rhs(nothing, pop, Float64[], nothing, 0.0, d, Float64) ==
             Float64[]
     end
 
     @testset "Continuous solve dispatch errors" begin
         prob = ContinuousIPMProblem([-0.2 0.0; 0.0 -0.1], domain, [1.0, 1.0], (0.0, 1.0))
-        dprob = DelayIPMProblem([-0.2 0.0; 0.0 -0.1], [DelayGeneratorTerm(1.0, zeros(2, 2))],
-            domain, [1.0, 1.0], (p, t) -> [1.0, 1.0], (0.0, 1.0))
+        dprob = DelayIPMProblem(
+            [-0.2 0.0; 0.0 -0.1], [DelayGeneratorTerm(1.0, zeros(2, 2))],
+            domain, [1.0, 1.0], (p, t) -> [1.0, 1.0], (0.0, 1.0)
+        )
         pspmprob = PSPMIPMProblem(domain, [1.0, 1.0], (0.0, 1.0); velocity = 0.0)
 
         @test_throws ArgumentError solve(prob)

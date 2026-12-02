@@ -32,8 +32,10 @@ struct ContinuousDemographicSolution{U} <: AbstractProjectionSolution
 end
 
 Base.show(io::IO, sol::ContinuousDemographicSolution) =
-    print(io, "ContinuousDemographicSolution(", length(sol.t), " points, retcode=",
-        sol.retcode, ")")
+    print(
+    io, "ContinuousDemographicSolution(", length(sol.t), " points, retcode=",
+    sol.retcode, ")"
+)
 
 _demographic_grid(tspan, saveat::Number) = collect(tspan[1]:saveat:tspan[2])
 _demographic_grid(tspan, saveat::AbstractVector) = collect(float.(saveat))
@@ -55,9 +57,12 @@ function _require_integer_counts(u0; name::AbstractString)
     u0i = Vector{Int}(undef, length(u0))
     for i in eachindex(u0)
         xi = round(Int, u0[i])
-        isapprox(u0[i], xi; atol = 1e-8, rtol = 0) || throw(ArgumentError(
-            "exact demographic solves require integer initial counts; " *
-            "$(name)[$i] = $(u0[i]) is not integer-valued"))
+        isapprox(u0[i], xi; atol = 1.0e-8, rtol = 0) || throw(
+            ArgumentError(
+                "exact demographic solves require integer initial counts; " *
+                    "$(name)[$i] = $(u0[i]) is not integer-valued"
+            )
+        )
         u0i[i] = xi
     end
     return u0i
@@ -81,13 +86,19 @@ generator matrix and constant source (via `generator_reactions`). The mesh-bin
 CTMC mean reproduces `dn/dt = G·n + source`.
 """
 function to_demographic_reactions(prob::ContinuousIPMProblem)
-    prob.generator isa AbstractMatrix || throw(ArgumentError(
-        "Demographic realization of a ContinuousIPMProblem requires a constant generator " *
-        "matrix; got $(typeof(prob.generator))."))
+    prob.generator isa AbstractMatrix || throw(
+        ArgumentError(
+            "Demographic realization of a ContinuousIPMProblem requires a constant generator " *
+                "matrix; got $(typeof(prob.generator))."
+        )
+    )
     src = prob.source
-    (src === nothing || src isa AbstractVector) || throw(ArgumentError(
-        "Demographic realization requires `source` to be nothing or a constant vector; " *
-        "got $(typeof(src))."))
+    (src === nothing || src isa AbstractVector) || throw(
+        ArgumentError(
+            "Demographic realization requires `source` to be nothing or a constant vector; " *
+                "got $(typeof(src))."
+        )
+    )
     return generator_reactions(prob.generator; source = src)
 end
 
@@ -98,9 +109,11 @@ Exact continuous-time Markov jump realization (Gillespie) of a generator problem
 Returns a [`ContinuousDemographicSolution`]; with `saveat` the trajectory is
 sampled piecewise-constantly onto that grid.
 """
-function CommonSolve.solve(prob::ContinuousIPMProblem, ::Demographic;
+function CommonSolve.solve(
+        prob::ContinuousIPMProblem, ::Demographic;
         rng::AbstractRNG = Random.default_rng(), saveat = nothing,
-        max_events::Int = 1_000_000)
+        max_events::Int = 1_000_000
+    )
     sys = to_demographic_reactions(prob)
     u0 = _require_integer_counts(prob.u0; name = "u0")
     ts, us = gillespie(rng, sys, u0, prob.tspan; p = prob.p, max_events = max_events)
@@ -109,8 +122,10 @@ function CommonSolve.solve(prob::ContinuousIPMProblem, ::Demographic;
         return ContinuousDemographicSolution(collect(float.(ts)), us, retcode)
     end
     grid = _demographic_grid(prob.tspan, saveat)
-    return ContinuousDemographicSolution(collect(float.(grid)),
-        _sample_on_grid(ts, us, grid), retcode)
+    return ContinuousDemographicSolution(
+        collect(float.(grid)),
+        _sample_on_grid(ts, us, grid), retcode
+    )
 end
 
 """
@@ -127,8 +142,10 @@ function to_sde_problem(prob::ContinuousIPMProblem)
     odeprob = to_ode_problem(prob)
     drift!(du, u, p, t) = (odeprob.f(du, u, p, t); nothing)
     noise!(M, u, p, t) = (cle_noise!(M, sys, u, p, t); nothing)
-    return SciMLBase.SDEProblem(drift!, noise!, prob.u0, prob.tspan, prob.p;
-        noise_rate_prototype = zeros(eltype(prob.u0), n, m))
+    return SciMLBase.SDEProblem(
+        drift!, noise!, prob.u0, prob.tspan, prob.p;
+        noise_rate_prototype = zeros(eltype(prob.u0), n, m)
+    )
 end
 
 # ----------------------------------------------------------------------------
@@ -146,8 +163,11 @@ mortality (death) and source/boundary (birth) terms:
 carries no demographic noise.
 """
 function to_sde_problem(prob::PSPMIPMProblem)
-    prob.discretization isa FixedMeshUpwind || throw(ArgumentError(
-        "Only FixedMeshUpwind discretization is currently supported for PSPMIPMProblem"))
+    prob.discretization isa FixedMeshUpwind || throw(
+        ArgumentError(
+            "Only FixedMeshUpwind discretization is currently supported for PSPMIPMProblem"
+        )
+    )
     z = meshpoints(prob.domain)
     h = step_size(prob.domain)
     n_pop = length(prob.n0)
@@ -157,14 +177,22 @@ function to_sde_problem(prob::PSPMIPMProblem)
     odeprob = to_ode_problem(prob)
     drift!(du, u, p, t) = (odeprob.f(du, u, p, t); nothing)
 
-    rmort = _resolve_field(prob.mortality, z, prob.n0, prob.aux0, prob.p, t0;
-        field_name = "mortality")
-    rsrc = _resolve_field(prob.source, z, prob.n0, prob.aux0, prob.p, t0;
-        field_name = "source")
-    rlow = _resolve_boundary_flux(prob.boundary_lower, prob.n0, prob.aux0, prob.p, t0, domain;
-        field_name = "boundary_lower")
-    rup = _resolve_boundary_flux(prob.boundary_upper, prob.n0, prob.aux0, prob.p, t0, domain;
-        field_name = "boundary_upper")
+    rmort = _resolve_field(
+        prob.mortality, z, prob.n0, prob.aux0, prob.p, t0;
+        field_name = "mortality"
+    )
+    rsrc = _resolve_field(
+        prob.source, z, prob.n0, prob.aux0, prob.p, t0;
+        field_name = "source"
+    )
+    rlow = _resolve_boundary_flux(
+        prob.boundary_lower, prob.n0, prob.aux0, prob.p, t0, domain;
+        field_name = "boundary_lower"
+    )
+    rup = _resolve_boundary_flux(
+        prob.boundary_upper, prob.n0, prob.aux0, prob.p, t0, domain;
+        field_name = "boundary_upper"
+    )
 
     function noise!(g, u, p, t)
         population = @view u[1:n_pop]
@@ -197,28 +225,40 @@ end
 
 _pspm_reaction_propensity(coef, i) = (n, p, t) -> coef * n[i]
 
-function _resolve_exact_pspm_field(field, points, population0, aux0, p, t0;
-        field_name::AbstractString)
+function _resolve_exact_pspm_field(
+        field, points, population0, aux0, p, t0;
+        field_name::AbstractString
+    )
     r = _resolve_field(field, points, population0, aux0, p, t0; field_name = field_name)
     r === nothing && return nothing
     r.mode in (0, 6, 12) && return r
-    throw(ArgumentError(
-        "exact demographic solve for PSPMIPMProblem only supports $(field_name) that are " *
-        "constant in population and time (numbers, vectors, or spatial callables of the mesh " *
-        "points alone). State- or time-dependent $(field_name) would produce an incorrect " *
-        "jump process; use to_sde_problem or a deterministic solve instead."))
+    throw(
+        ArgumentError(
+            "exact demographic solve for PSPMIPMProblem only supports $(field_name) that are " *
+                "constant in population and time (numbers, vectors, or spatial callables of the mesh " *
+                "points alone). State- or time-dependent $(field_name) would produce an incorrect " *
+                "jump process; use to_sde_problem or a deterministic solve instead."
+        )
+    )
 end
 
-function _resolve_exact_pspm_boundary_flux(flux, population0, aux0, p, t0, domain;
-        field_name::AbstractString)
-    r = _resolve_boundary_flux(flux, population0, aux0, p, t0, domain;
-        field_name = field_name)
+function _resolve_exact_pspm_boundary_flux(
+        flux, population0, aux0, p, t0, domain;
+        field_name::AbstractString
+    )
+    r = _resolve_boundary_flux(
+        flux, population0, aux0, p, t0, domain;
+        field_name = field_name
+    )
     r === nothing && return nothing
     r.mode == 0 && return r
-    throw(ArgumentError(
-        "exact demographic solve for PSPMIPMProblem only supports constant numeric " *
-        "$(field_name). State- or time-dependent boundary fluxes would produce an incorrect " *
-        "jump process; use to_sde_problem or a deterministic solve instead."))
+    throw(
+        ArgumentError(
+            "exact demographic solve for PSPMIPMProblem only supports constant numeric " *
+                "$(field_name). State- or time-dependent boundary fluxes would produce an incorrect " *
+                "jump process; use to_sde_problem or a deterministic solve instead."
+        )
+    )
 end
 
 """
@@ -234,11 +274,17 @@ reference Gillespie realizer assumes propensities are constant between events.
 Coupled auxiliary ODE state is not supported by the jump route.
 """
 function to_demographic_reactions(prob::PSPMIPMProblem)
-    prob.discretization isa FixedMeshUpwind || throw(ArgumentError(
-        "Only FixedMeshUpwind discretization is currently supported for PSPMIPMProblem"))
-    isempty(prob.aux0) || throw(ArgumentError(
-        "exact demographic (jump) realization of a PSPMIPMProblem does not support coupled " *
-        "auxiliary ODE state (aux0); use to_sde_problem instead."))
+    prob.discretization isa FixedMeshUpwind || throw(
+        ArgumentError(
+            "Only FixedMeshUpwind discretization is currently supported for PSPMIPMProblem"
+        )
+    )
+    isempty(prob.aux0) || throw(
+        ArgumentError(
+            "exact demographic (jump) realization of a PSPMIPMProblem does not support coupled " *
+                "auxiliary ODE state (aux0); use to_sde_problem instead."
+        )
+    )
     z = meshpoints(prob.domain)
     faces = bounds(prob.domain)
     h = step_size(prob.domain)
@@ -249,16 +295,26 @@ function to_demographic_reactions(prob::PSPMIPMProblem)
     aux0 = prob.aux0
     T = Float64
 
-    rvel = _resolve_exact_pspm_field(prob.velocity, faces, prob.n0, aux0, p, t0;
-        field_name = "velocity")
-    rmort = _resolve_exact_pspm_field(prob.mortality, z, prob.n0, aux0, p, t0;
-        field_name = "mortality")
-    rsrc = _resolve_exact_pspm_field(prob.source, z, prob.n0, aux0, p, t0;
-        field_name = "source")
-    rlow = _resolve_exact_pspm_boundary_flux(prob.boundary_lower, prob.n0, aux0, p, t0, domain;
-        field_name = "boundary_lower")
-    rup = _resolve_exact_pspm_boundary_flux(prob.boundary_upper, prob.n0, aux0, p, t0, domain;
-        field_name = "boundary_upper")
+    rvel = _resolve_exact_pspm_field(
+        prob.velocity, faces, prob.n0, aux0, p, t0;
+        field_name = "velocity"
+    )
+    rmort = _resolve_exact_pspm_field(
+        prob.mortality, z, prob.n0, aux0, p, t0;
+        field_name = "mortality"
+    )
+    rsrc = _resolve_exact_pspm_field(
+        prob.source, z, prob.n0, aux0, p, t0;
+        field_name = "source"
+    )
+    rlow = _resolve_exact_pspm_boundary_flux(
+        prob.boundary_lower, prob.n0, aux0, p, t0, domain;
+        field_name = "boundary_lower"
+    )
+    rup = _resolve_exact_pspm_boundary_flux(
+        prob.boundary_upper, prob.n0, aux0, p, t0, domain;
+        field_name = "boundary_upper"
+    )
     vel = _face_values(rvel, faces, prob.n0, aux0, p, t0, T; field_name = "velocity")
     mort = _spatial_values(rmort, z, prob.n0, aux0, p, t0, T; field_name = "mortality")
     src = _spatial_values(rsrc, z, prob.n0, aux0, p, t0, T; field_name = "source")
@@ -270,32 +326,52 @@ function to_demographic_reactions(prob::PSPMIPMProblem)
     for i in 1:(n - 1)
         v = vel[i + 1]
         if v > 0
-            push!(reactions, DemographicReaction(_pspm_reaction_propensity(v / h, i), n,
-                i => -1, i + 1 => +1))
+            push!(
+                reactions, DemographicReaction(
+                    _pspm_reaction_propensity(v / h, i), n,
+                    i => -1, i + 1 => +1
+                )
+            )
         elseif v < 0
-            push!(reactions, DemographicReaction(_pspm_reaction_propensity(-v / h, i + 1), n,
-                i + 1 => -1, i => +1))
+            push!(
+                reactions, DemographicReaction(
+                    _pspm_reaction_propensity(-v / h, i + 1), n,
+                    i + 1 => -1, i => +1
+                )
+            )
         end
     end
     # left boundary face
     if vel[1] >= 0
         lower > 0 && push!(reactions, DemographicReaction(lower / h, n, 1 => +1))      # inflow birth
     else
-        push!(reactions, DemographicReaction(_pspm_reaction_propensity(-vel[1] / h, 1), n,
-            1 => -1))                                                                   # outflow death
+        push!(
+            reactions, DemographicReaction(
+                _pspm_reaction_propensity(-vel[1] / h, 1), n,
+                1 => -1
+            )
+        )                                                                   # outflow death
     end
     # right boundary face
     if vel[end] >= 0
-        push!(reactions, DemographicReaction(_pspm_reaction_propensity(vel[end] / h, n), n,
-            n => -1))                                                                   # outflow death
+        push!(
+            reactions, DemographicReaction(
+                _pspm_reaction_propensity(vel[end] / h, n), n,
+                n => -1
+            )
+        )                                                                   # outflow death
     else
         inflow = -upper / h
         inflow > 0 && push!(reactions, DemographicReaction(inflow, n, n => +1))        # inflow birth
     end
     # mortality (per-capita death) and source (birth)
     for i in 1:n
-        mort[i] > 0 && push!(reactions, DemographicReaction(_pspm_reaction_propensity(mort[i], i),
-            n, i => -1))
+        mort[i] > 0 && push!(
+            reactions, DemographicReaction(
+                _pspm_reaction_propensity(mort[i], i),
+                n, i => -1
+            )
+        )
     end
     for i in 1:n
         src[i] > 0 && push!(reactions, DemographicReaction(src[i], n, i => +1))
@@ -309,9 +385,11 @@ end
 Exact continuous-time Markov jump realization (Gillespie) of a transport problem
 on the mesh. Returns a [`ContinuousDemographicSolution`] of integer bin counts.
 """
-function CommonSolve.solve(prob::PSPMIPMProblem, ::Demographic;
+function CommonSolve.solve(
+        prob::PSPMIPMProblem, ::Demographic;
         rng::AbstractRNG = Random.default_rng(), saveat = nothing,
-        max_events::Int = 1_000_000)
+        max_events::Int = 1_000_000
+    )
     sys = to_demographic_reactions(prob)
     u0 = _require_integer_counts(prob.n0; name = "n0")
     ts, us = gillespie(rng, sys, u0, prob.tspan; p = prob.p, max_events = max_events)
@@ -320,8 +398,10 @@ function CommonSolve.solve(prob::PSPMIPMProblem, ::Demographic;
         return ContinuousDemographicSolution(collect(float.(ts)), us, retcode)
     end
     grid = _demographic_grid(prob.tspan, saveat)
-    return ContinuousDemographicSolution(collect(float.(grid)),
-        _sample_on_grid(ts, us, grid), retcode)
+    return ContinuousDemographicSolution(
+        collect(float.(grid)),
+        _sample_on_grid(ts, us, grid), retcode
+    )
 end
 
 # ----------------------------------------------------------------------------
@@ -336,8 +416,10 @@ Run `n_reps` independent exact (jump-process) demographic realizations of a
 `(totals, sols)` where `totals` is `(n_grid × n_reps)` of total population sizes
 (consumable by `quasi_extinction`).
 """
-function demographic_ensemble(prob::AbstractContinuousIPMProblem; n_reps::Int = 100,
-        saveat = 1.0, rng::AbstractRNG = Random.default_rng())
+function demographic_ensemble(
+        prob::AbstractContinuousIPMProblem; n_reps::Int = 100,
+        saveat = 1.0, rng::AbstractRNG = Random.default_rng()
+    )
     sols = [solve(prob, Demographic(); rng = rng, saveat = saveat) for _ in 1:n_reps]
     grid = sols[1].t
     totals = Matrix{Float64}(undef, length(grid), n_reps)

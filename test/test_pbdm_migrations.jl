@@ -7,7 +7,8 @@ _solution_matrix(sol) = reduce(hcat, sol.u)
 
 function _continuous_reference()
     dev = PBDM.LinearDevelopmentRate(10.0, 35.0)
-    resource = PBDM.ContinuousSpecies(:plant;
+    resource = PBDM.ContinuousSpecies(
+        :plant;
         k = [3],
         τ = [100.0],
         μ = [0.0],
@@ -28,8 +29,8 @@ function _continuous_reference()
         prob;
         alg = OrdinaryDiffEq.Tsit5(),
         saveat = 1.0,
-        reltol = 1e-8,
-        abstol = 1e-10,
+        reltol = 1.0e-8,
+        abstol = 1.0e-10,
     )
     return (t = sol.t, u = sol.u)
 end
@@ -40,7 +41,8 @@ function _pspm_reference()
     fecundity(x, E, t) = x > 1.5 ? 0.05 * x : 0.0
     init_density(x) = x < 2.0 ? 10.0 : 0.0
 
-    species = PBDM.PSPMSpecies(:daphnia;
+    species = PBDM.PSPMSpecies(
+        :daphnia;
         x_birth = 0.5,
         x_max = 5.0,
         growth_rate = (x, E, t) -> growth,
@@ -57,8 +59,8 @@ function _pspm_reference()
         prob;
         alg = OrdinaryDiffEq.Tsit5(),
         saveat = 1.0,
-        reltol = 1e-8,
-        abstol = 1e-10,
+        reltol = 1.0e-8,
+        abstol = 1.0e-10,
     )
     return (t = sol.t, u = sol.u)
 end
@@ -101,14 +103,14 @@ end
             prob,
             OrdinaryDiffEq.Tsit5();
             saveat = 1.0,
-            reltol = 1e-8,
-            abstol = 1e-10,
+            reltol = 1.0e-8,
+            abstol = 1.0e-10,
         )
 
         migrated = _solution_matrix(sol)
-        @test collect(sol.t) ≈ ref.t atol=1e-12
-        @test migrated ≈ ref.u rtol=1e-6 atol=1e-6
-        @test vec(sum(migrated; dims=1)) ≈ vec(sum(ref.u; dims=1)) rtol=1e-6 atol=1e-6
+        @test collect(sol.t) ≈ ref.t atol = 1.0e-12
+        @test migrated ≈ ref.u rtol = 1.0e-6 atol = 1.0e-6
+        @test vec(sum(migrated; dims = 1)) ≈ vec(sum(ref.u; dims = 1)) rtol = 1.0e-6 atol = 1.0e-6
     end
 
     @testset "Exact PSPM fixed-mesh migration" begin
@@ -137,12 +139,12 @@ end
             prob,
             OrdinaryDiffEq.Tsit5();
             saveat = 1.0,
-            reltol = 1e-8,
-            abstol = 1e-10,
+            reltol = 1.0e-8,
+            abstol = 1.0e-10,
         )
 
         migrated = _solution_matrix(sol)
-        @test collect(sol.t) ≈ ref.t atol=1e-12
-        @test migrated ≈ ref.u rtol=1e-6 atol=1e-6
+        @test collect(sol.t) ≈ ref.t atol = 1.0e-12
+        @test migrated ≈ ref.u rtol = 1.0e-6 atol = 1.0e-6
     end
 end

@@ -37,19 +37,20 @@ returning one); they are used at an inflow edge, while outflow edges use the
 upwinded interior value.
 """
 struct PSPMIPMProblem{
-        S<:AbstractIPMStructure,
-        Dom<:ContinuousDomain,
+        S <: AbstractIPMStructure,
+        Dom <: ContinuousDomain,
         N,
         A,
-        T<:Real,
+        T <: Real,
         V,
         M,
         BL,
         BU,
         So,
         R,
-        D<:AbstractTransportDiscretization,
-        P} <: AbstractContinuousIPMProblem
+        D <: AbstractTransportDiscretization,
+        P,
+    } <: AbstractContinuousIPMProblem
     structure::S
     domain::Dom
     n0::N
@@ -77,7 +78,8 @@ function _pspm_numeric_type(n0, aux0, tspan)
     )
 end
 
-function PSPMIPMProblem(structure::AbstractIPMStructure,
+function PSPMIPMProblem(
+        structure::AbstractIPMStructure,
         domain::ContinuousDomain,
         n0,
         tspan;
@@ -90,14 +92,18 @@ function PSPMIPMProblem(structure::AbstractIPMStructure,
         auxiliary_rhs = nothing,
         discretization::AbstractTransportDiscretization = FixedMeshUpwind(),
         p = nothing,
-        normalize::Bool = false)
+        normalize::Bool = false
+    )
     n0_vec = collect(n0)
     isempty(n0_vec) && throw(ArgumentError("n0 must contain at least one state value"))
     _validate_continuous_state(domain, n0_vec)
     if discretization isa FixedMeshUpwind && discretization.n_mesh !== nothing
-        discretization.n_mesh == length(n0_vec) || throw(ArgumentError(
-            "FixedMeshUpwind(n_mesh = $(discretization.n_mesh)) does not match the domain, " *
-            "which has $(length(n0_vec)) mesh points; leave n_mesh out to use the domain's mesh"))
+        discretization.n_mesh == length(n0_vec) || throw(
+            ArgumentError(
+                "FixedMeshUpwind(n_mesh = $(discretization.n_mesh)) does not match the domain, " *
+                    "which has $(length(n0_vec)) mesh points; leave n_mesh out to use the domain's mesh"
+            )
+        )
     end
     aux0_vec = collect(aux0)
     T = _pspm_numeric_type(n0_vec, aux0_vec, tspan)
@@ -123,7 +129,8 @@ function PSPMIPMProblem(domain::ContinuousDomain, n0, tspan; kwargs...)
     return PSPMIPMProblem(SimpleIPM(), domain, n0, tspan; kwargs...)
 end
 
-function remake(prob::PSPMIPMProblem;
+function remake(
+        prob::PSPMIPMProblem;
         structure = prob.structure,
         domain = prob.domain,
         n0 = prob.n0,
@@ -137,8 +144,10 @@ function remake(prob::PSPMIPMProblem;
         auxiliary_rhs = prob.auxiliary_rhs,
         discretization = prob.discretization,
         p = prob.p,
-        normalize = prob.normalize)
-    return PSPMIPMProblem(structure, domain, n0, tspan;
+        normalize = prob.normalize
+    )
+    return PSPMIPMProblem(
+        structure, domain, n0, tspan;
         velocity = velocity,
         mortality = mortality,
         boundary_lower = boundary_lower,
@@ -148,16 +157,19 @@ function remake(prob::PSPMIPMProblem;
         auxiliary_rhs = auxiliary_rhs,
         discretization = discretization,
         p = p,
-        normalize = normalize)
+        normalize = normalize
+    )
 end
 
 function Base.show(io::IO, prob::PSPMIPMProblem)
-    print(io,
+    return print(
+        io,
         "PSPMIPMProblem(",
         typeof(prob.structure).name.name,
         ", ",
         typeof(prob.discretization).name.name,
         ", tspan=",
         prob.tspan,
-        ")")
+        ")"
+    )
 end

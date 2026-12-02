@@ -31,7 +31,7 @@ import StructuredPopulationCore: AbstractTransportDiscretization, FixedMeshUpwin
 # metrics of ResilienceCore apply to its problems.
 import ResilienceCore
 using ResilienceCore: linearise, Generator, ContinuousJacobian, mesh_weights, affine_equilibrium,
-                      periodic_generator
+    periodic_generator
 
 export AbstractContinuousStateDynamicsProblem
 export AbstractContinuousIPMProblem

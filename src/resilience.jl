@@ -42,23 +42,33 @@ normalisation removes. With an input term, or a state-dependent generator, pass 
 
 `DelayIPMProblem`s and demographic realisations have no single operator and throw an error.
 """
-function ResilienceCore.linearise(prob::ContinuousIPMProblem, u = nothing; p = prob.p,
+function ResilienceCore.linearise(
+        prob::ContinuousIPMProblem, u = nothing; p = prob.p,
         t = first(prob.tspan), period = nothing, steps::Integer = 100,
-        weights::AbstractVector = ones(length(prob.u0)), tol::Real = 1e-8, check::Bool = true)
+        weights::AbstractVector = ones(length(prob.u0)), tol::Real = 1.0e-8, check::Bool = true
+    )
     u === nothing || return _linearise_at(prob, u, p, t, period, tol, check)
     n = length(prob.u0)
     gen = _resolve_generator(prob.generator, prob.u0, p, t)
     src = _resolve_source(prob.source, prob.u0, p, t)
     if gen.mode in (1, 2) || (src !== nothing && src.mode in (1, 2))
-        throw(ArgumentError("the generator or the input term of this problem depends on the state, so it " *
-                            "has no single operator: pass an equilibrium `u` to linearise it there"))
+        throw(
+            ArgumentError(
+                "the generator or the input term of this problem depends on the state, so it " *
+                    "has no single operator: pass an equilibrium `u` to linearise it there"
+            )
+        )
     end
     G(s) = Matrix{Float64}(_materialize_generator_matrix(_call(gen, prob.u0, p, s), n))
     b(s) = src === nothing ? zeros(n) : Vector{Float64}(_call(src, prob.u0, p, s))
     if period !== nothing
         src === nothing ||
-            throw(ArgumentError("a periodic problem with an input term has no single equilibrium; " *
-                                "`period` needs a problem without `source`"))
+            throw(
+            ArgumentError(
+                "a periodic problem with an input term has no single equilibrium; " *
+                    "`period` needs a problem without `source`"
+            )
+        )
         return periodic_generator(s -> G(t + s), period; steps = steps, weights = weights)
     end
     b0 = b(t)
@@ -101,25 +111,39 @@ density and a unit of each auxiliary variable alike.
 **Normalisation.** As for `ContinuousIPMProblem`: without an input term the operator is that of
 the unnormalised problem; otherwise pass `u`.
 """
-function ResilienceCore.linearise(prob::PSPMIPMProblem, u = nothing; p = prob.p,
+function ResilienceCore.linearise(
+        prob::PSPMIPMProblem, u = nothing; p = prob.p,
         t = first(prob.tspan), period = nothing, steps::Integer = 100,
-        weights::AbstractVector = mesh_weights(prob.domain), tol::Real = 1e-8, check::Bool = true)
+        weights::AbstractVector = mesh_weights(prob.domain), tol::Real = 1.0e-8, check::Bool = true
+    )
     u === nothing || return _linearise_at(prob, u, p, t, period, tol, check)
     isempty(prob.aux0) ||
-        throw(ArgumentError("this problem has auxiliary state, so it has no single operator: pass an " *
-                            "equilibrium `u = [n; aux]` to linearise it there"))
+        throw(
+        ArgumentError(
+            "this problem has auxiliary state, so it has no single operator: pass an " *
+                "equilibrium `u = [n; aux]` to linearise it there"
+        )
+    )
     f = to_ode_problem(prob.normalize ? remake(prob; normalize = false) : prob).f
     n = length(prob.n0)
     T, b = _affine_parts(f, n, p, t)
     _isaffine(f, T, b, p, t, prob.n0) ||
-        throw(ArgumentError("the right-hand side of this problem is not affine in the population (a field " *
-                            "or boundary flux depends on it): pass an equilibrium `u` to linearise it there"))
+        throw(
+        ArgumentError(
+            "the right-hand side of this problem is not affine in the population (a field " *
+                "or boundary flux depends on it): pass an equilibrium `u` to linearise it there"
+        )
+    )
     if period !== nothing
         part = s -> begin
             Ts, bs = _affine_parts(f, n, p, t + s)
             iszero(bs) ||
-                throw(ArgumentError("a periodic problem with inflow or a source has no single equilibrium; " *
-                                    "`period` needs zero source and inflow"))
+                throw(
+                ArgumentError(
+                    "a periodic problem with inflow or a source has no single equilibrium; " *
+                        "`period` needs zero source and inflow"
+                )
+            )
             Ts
         end
         return periodic_generator(part, period; steps = steps, weights = weights)
@@ -131,15 +155,23 @@ function ResilienceCore.linearise(prob::PSPMIPMProblem, u = nothing; p = prob.p,
 end
 
 function ResilienceCore.linearise(prob::DelayIPMProblem, args...; kwargs...)
-    throw(ArgumentError("a delay problem has no single operator: its stability is set by a characteristic " *
-                        "equation with infinitely many roots, not by the eigenvalues of its undelayed part. " *
-                        "Approximate the delay by stages (a linear chain) and linearise that, or use " *
-                        "simulation-based metrics"))
+    throw(
+        ArgumentError(
+            "a delay problem has no single operator: its stability is set by a characteristic " *
+                "equation with infinitely many roots, not by the eigenvalues of its undelayed part. " *
+                "Approximate the delay by stages (a linear chain) and linearise that, or use " *
+                "simulation-based metrics"
+        )
+    )
 end
 
 function ResilienceCore.linearise(sol::ContinuousDemographicSolution, args...; kwargs...)
-    throw(ArgumentError("a demographic (stochastic) realisation has no operator: linearise the problem it " *
-                        "was simulated from, or use trajectory-based metrics on the realisations"))
+    throw(
+        ArgumentError(
+            "a demographic (stochastic) realisation has no operator: linearise the problem it " *
+                "was simulated from, or use trajectory-based metrics on the realisations"
+        )
+    )
 end
 
 # The Jacobian at the equilibrium `u` of the SciML lowering (ResilienceCore's SciML route).
@@ -176,7 +208,7 @@ function _isaffine(f!, T, b, p, t, x0; trials::Integer = 2)
         x = scale .* (0.5 .+ rand(rng, n))
         f!(du, x, p, t)
         expected = T * x .+ b
-        norm(du .- expected, Inf) <= 1e-8 * (1 + norm(T, Inf) * norm(x, Inf) + norm(b, Inf)) || return false
+        norm(du .- expected, Inf) <= 1.0e-8 * (1 + norm(T, Inf) * norm(x, Inf) + norm(b, Inf)) || return false
     end
     return true
 end
