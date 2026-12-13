@@ -155,12 +155,16 @@ end
 """
     to_sde_problem(prob::PSPMIPMProblem)
 
-Lower a transport problem to a chemical Langevin `SDEProblem`. The drift is the
-full deterministic transport RHS (`to_ode_problem`); advection/growth is
-deterministic, so demographic noise is **diagonal**, carried only by the
-mortality (death) and source/boundary (birth) terms:
-`g[i] = √(mortality[i]·n[i] + source[i] + boundary births)`. Auxiliary state
-carries no demographic noise.
+Lower a transport problem to a chemical Langevin `SDEProblem` in density
+coordinates `n` (individuals per unit size, matching `to_ode_problem`). The
+drift is the full deterministic transport RHS (`to_ode_problem`); advection/growth
+is deterministic, so demographic noise is **diagonal**, carried only by the
+mortality (death) and source/boundary (birth) terms. Converting bin-count noise
+`√(μ_i N_i + s_i h + inflow_i)` with `N_i = n_i h` back to density `n_i = N_i / h`
+gives:
+`g[i] = √((mortality[i]·n[i] + source[i]) / h + boundary_inflow / h^2)`,
+so the demographic variance of total abundance `∑ h·n[i]` is invariant to mesh
+refinement `h`. Auxiliary state carries no demographic noise.
 """
 function to_sde_problem(prob::PSPMIPMProblem)
     prob.discretization isa FixedMeshUpwind || throw(
@@ -169,6 +173,7 @@ function to_sde_problem(prob::PSPMIPMProblem)
         )
     )
     z = meshpoints(prob.domain)
+    faces = bounds(prob.domain)
     h = step_size(prob.domain)
     n_pop = length(prob.n0)
     domain = prob.domain
@@ -177,6 +182,10 @@ function to_sde_problem(prob::PSPMIPMProblem)
     odeprob = to_ode_problem(prob)
     drift!(du, u, p, t) = (odeprob.f(du, u, p, t); nothing)
 
+    rvel = _resolve_field(
+        prob.velocity, faces, prob.n0, prob.aux0, prob.p, t0;
+        field_name = "velocity"
+    )
     rmort = _resolve_field(
         prob.mortality, z, prob.n0, prob.aux0, prob.p, t0;
         field_name = "mortality"
@@ -198,17 +207,24 @@ function to_sde_problem(prob::PSPMIPMProblem)
         population = @view u[1:n_pop]
         aux = @view u[(n_pop + 1):length(u)]
         T = eltype(u)
+        vel = _face_values(rvel, faces, population, aux, p, t, T; field_name = "velocity")
         mort = _spatial_values(rmort, z, population, aux, p, t, T; field_name = "mortality")
         src = _spatial_values(rsrc, z, population, aux, p, t, T; field_name = "source")
         lower = _flux_value(rlow, population, aux, p, t, domain, T)
         upper = _flux_value(rup, population, aux, p, t, domain, T)
+        inv_h = inv(T(h))
+        inv_h2 = inv_h * inv_h
         @inbounds for i in 1:n_pop
-            rate = mort[i] * max(population[i], zero(T)) + max(src[i], zero(T))
+            rate = (mort[i] * max(population[i], zero(T)) + max(src[i], zero(T))) * inv_h
             g[i] = sqrt(max(rate, zero(T)))
         end
-        # boundary influx = birth events into the edge cells (rate = flux / h)
-        @inbounds g[1] = sqrt(g[1]^2 + max(lower, zero(T)) / h)
-        @inbounds g[n_pop] = sqrt(g[n_pop]^2 + max(-upper, zero(T)) / h)
+        # boundary influx = birth events into the edge cells (count rate = flux; density variance = flux / h^2)
+        if vel[1] >= zero(T) && lower > zero(T)
+            @inbounds g[1] = sqrt(g[1]^2 + lower * inv_h2)
+        end
+        if vel[end] < zero(T) && upper < zero(T)
+            @inbounds g[n_pop] = sqrt(g[n_pop]^2 + (-upper) * inv_h2)
+        end
         @inbounds for i in (n_pop + 1):length(u)
             g[i] = zero(T)
         end
@@ -341,16 +357,16 @@ function to_demographic_reactions(prob::PSPMIPMProblem)
             )
         end
     end
-    # left boundary face
+    # left boundary face (inflow rate is in individuals/time on bin counts N_i = n_i * h)
     if vel[1] >= 0
-        lower > 0 && push!(reactions, DemographicReaction(lower / h, n, 1 => +1))      # inflow birth
+        lower > 0 && push!(reactions, DemographicReaction(lower, n, 1 => +1))       # inflow birth
     else
         push!(
             reactions, DemographicReaction(
                 _pspm_reaction_propensity(-vel[1] / h, 1), n,
                 1 => -1
             )
-        )                                                                   # outflow death
+        )                                                                           # outflow death
     end
     # right boundary face
     if vel[end] >= 0
@@ -359,12 +375,12 @@ function to_demographic_reactions(prob::PSPMIPMProblem)
                 _pspm_reaction_propensity(vel[end] / h, n), n,
                 n => -1
             )
-        )                                                                   # outflow death
+        )                                                                           # outflow death
     else
-        inflow = -upper / h
-        inflow > 0 && push!(reactions, DemographicReaction(inflow, n, n => +1))        # inflow birth
+        inflow = -upper
+        inflow > 0 && push!(reactions, DemographicReaction(inflow, n, n => +1))     # inflow birth
     end
-    # mortality (per-capita death) and source (birth)
+    # mortality (per-capita death) and source (birth rate in bin i = src[i] * h)
     for i in 1:n
         mort[i] > 0 && push!(
             reactions, DemographicReaction(
@@ -374,7 +390,7 @@ function to_demographic_reactions(prob::PSPMIPMProblem)
         )
     end
     for i in 1:n
-        src[i] > 0 && push!(reactions, DemographicReaction(src[i], n, i => +1))
+        src[i] > 0 && push!(reactions, DemographicReaction(src[i] * h, n, i => +1))
     end
     return DemographicReactionSystem(n, reactions)
 end
@@ -383,7 +399,9 @@ end
     solve(prob::PSPMIPMProblem, ::Demographic; rng, saveat=nothing, max_events)
 
 Exact continuous-time Markov jump realization (Gillespie) of a transport problem
-on the mesh. Returns a [`ContinuousDemographicSolution`] of integer bin counts.
+on the mesh in bin-count coordinates `N_i = n_i * h` (so `prob.n0 * h` must be
+integer-valued). Returns a [`ContinuousDemographicSolution`] of integer bin
+counts whose expectation equals `h` times the deterministic density ODE solution.
 """
 function CommonSolve.solve(
         prob::PSPMIPMProblem, ::Demographic;
@@ -391,7 +409,8 @@ function CommonSolve.solve(
         max_events::Int = 1_000_000
     )
     sys = to_demographic_reactions(prob)
-    u0 = _require_integer_counts(prob.n0; name = "n0")
+    h = step_size(prob.domain)
+    u0 = _require_integer_counts(prob.n0 .* h; name = "n0 * h")
     ts, us = gillespie(rng, sys, u0, prob.tspan; p = prob.p, max_events = max_events)
     retcode = _demographic_retcode(sys, ts, us, prob.tspan, prob.p, max_events)
     if saveat === nothing
