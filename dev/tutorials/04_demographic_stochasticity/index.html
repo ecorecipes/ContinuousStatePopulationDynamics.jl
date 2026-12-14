@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Demographic stochasticity in continuous-trait dynamics · ContinuousStatePopulationDynamics.jl</title><meta name="title" content="Demographic stochasticity in continuous-trait dynamics · ContinuousStatePopulationDynamics.jl"/><meta property="og:title" content="Demographic stochasticity in continuous-trait dynamics · ContinuousStatePopulationDynamics.jl"/><meta property="twitter:title" content="Demographic stochasticity in continuous-trait dynamics · ContinuousStatePopulationDynamics.jl"/><meta name="description" content="Documentation for ContinuousStatePopulationDynamics.jl."/><meta property="og:description" content="Documentation for ContinuousStatePopulationDynamics.jl."/><meta property="twitter:description" content="Documentation for ContinuousStatePopulationDynamics.jl."/><meta property="og:url" content="https://ecorecipes.github.io/ContinuousStatePopulationDynamics.jl/tutorials/04_demographic_stochasticity/"/><meta property="twitter:url" content="https://ecorecipes.github.io/ContinuousStatePopulationDynamics.jl/tutorials/04_demographic_stochasticity/"/><link rel="canonical" href="https://ecorecipes.github.io/ContinuousStatePopulationDynamics.jl/tutorials/04_demographic_stochasticity/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">ContinuousStatePopulationDynamics.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><span class="tocitem">Tutorials</span><ul><li><a class="tocitem" href="../01_introduction/">Introduction to continuous-state continuous-time IPMs</a></li><li><a class="tocitem" href="../02_delay_continuous/">Delay-IPM dynamics</a></li><li><a class="tocitem" href="../03_pspm_transport/">PSPM transport on a fixed mesh</a></li><li class="is-active"><a class="tocitem" href>Demographic stochasticity in continuous-trait dynamics</a><ul class="internal"><li><a class="tocitem" href="#Overview"><span>Overview</span></a></li><li><a class="tocitem" href="#Setup"><span>Setup</span></a></li><li><a class="tocitem" href="#1.-Exact-jump-process-on-a-PSPM-transport-mesh"><span>1. Exact jump process on a PSPM transport mesh</span></a></li><li><a class="tocitem" href="#2.-Chemical-Langevin-SDE-for-the-same-PSPM"><span>2. Chemical Langevin SDE for the same PSPM</span></a></li><li><a class="tocitem" href="#3.-Continuous-IPM-generator:-exact-jumps-and-CLE-SDE"><span>3. Continuous IPM generator: exact jumps and CLE SDE</span></a></li><li><a class="tocitem" href="#Summary"><span>Summary</span></a></li></ul></li></ul></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Tutorials</a></li><li class="is-active"><a href>Demographic stochasticity in continuous-trait dynamics</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Demographic stochasticity in continuous-trait dynamics</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/ecorecipes/ContinuousStatePopulationDynamics.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/ecorecipes/ContinuousStatePopulationDynamics.jl/blob/main/docs/src/tutorials/04_demographic_stochasticity.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Demographic-stochasticity-in-continuous-trait-dynamics"><a class="docs-heading-anchor" href="#Demographic-stochasticity-in-continuous-trait-dynamics">Demographic stochasticity in continuous-trait dynamics</a><a id="Demographic-stochasticity-in-continuous-trait-dynamics-1"></a><a class="docs-heading-anchor-permalink" href="#Demographic-stochasticity-in-continuous-trait-dynamics" title="Permalink"></a></h1><h2 id="Overview"><a class="docs-heading-anchor" href="#Overview">Overview</a><a id="Overview-1"></a><a class="docs-heading-anchor-permalink" href="#Overview" title="Permalink"></a></h2><p><code>ContinuousStatePopulationDynamics.jl</code> provides two complementary routes for <strong>demographic stochasticity</strong> on continuous-trait meshes, built on the shared reaction IR in <code>StructuredPopulationCore.jl</code>:</p><ol><li><strong>Exact continuous-time Markov jump processes</strong> via  <code>to_demographic_reactions</code>, <code>solve(prob, Demographic())</code>, and  <code>demographic_ensemble</code> — Gillespie’s direct method on bin counts  <span>$N_i = h \, n_i$</span> (exact integer counts, suited to small populations  and extinction risk);</li><li><strong>Chemical Langevin equations (SDEs)</strong> via <code>to_sde_problem</code> — a  diffusion approximation in density coordinates <span>$n_i$</span> whose drift  matches <code>to_ode_problem</code> and whose demographic noise scales cleanly  with bin width <span>$h$</span> so total abundance variance is mesh-invariant.</li></ol><p>Both routes work on <code>ContinuousIPMProblem</code> and <code>PSPMIPMProblem</code>.</p><h2 id="Setup"><a class="docs-heading-anchor" href="#Setup">Setup</a><a id="Setup-1"></a><a class="docs-heading-anchor-permalink" href="#Setup" title="Permalink"></a></h2><pre><code class="language-julia hljs">using ContinuousStatePopulationDynamics
+using StructuredPopulationCore
+using OrdinaryDiffEq
+using StochasticDiffEq
+using Plots
+using Random
+using Statistics</code></pre><h2 id="1.-Exact-jump-process-on-a-PSPM-transport-mesh"><a class="docs-heading-anchor" href="#1.-Exact-jump-process-on-a-PSPM-transport-mesh">1. Exact jump process on a PSPM transport mesh</a><a id="1.-Exact-jump-process-on-a-PSPM-transport-mesh-1"></a><a class="docs-heading-anchor-permalink" href="#1.-Exact-jump-process-on-a-PSPM-transport-mesh" title="Permalink"></a></h2><p>Consider individuals growing along trait <span>$z \in [0, 1]$</span> at rate <span>$g(z) = 0.25 (1 - z)$</span>, dying at constant rate <span>$\mu = 0.15$</span>, and recruiting at the lower boundary with flux <span>$b = 3.0$</span> individuals per unit time.</p><p>For <code>solve(prob::PSPMIPMProblem, Demographic())</code>, the initial bin counts <span>$N_i(0) = h \, n_i(0)$</span> must be integers. Here we choose a 10-bin mesh (<span>$h = 0.1$</span>) starting with 15 individuals in the smallest size class (<span>$n_1(0) = 15 / h = 150$</span>).</p><pre><code class="language-julia hljs">dom = ContinuousDomain(0.0, 1.0, 10)
+h = step_size(dom)
+zs = meshpoints(dom)
+
+# Initial bin counts: 15 newborns in bin 1, converted to density n0 = N0 / h
+N0 = zeros(10)
+N0[1] = 15.0
+n0 = N0 ./ h
+
+prob_pspm = PSPMIPMProblem(
+    dom, n0, (0.0, 10.0);
+    velocity = z -&gt; 0.25 .* (1.0 .- z),
+    mortality = 0.15,
+    boundary_lower = 3.0,
+    discretization = FixedMeshUpwind(),
+)
+
+# Inspect the automatically generated reaction system
+rx_sys = to_demographic_reactions(prob_pspm)
+println(&quot;Mesh bins: &quot;, n_states(dom), &quot;, h = &quot;, h,
+        &quot;, generated reactions: &quot;, length(rx_sys.reactions))
+
+# Deterministic ODE total abundance: N(t) = ∑ h * n_i(t)
+sol_ode = solve(to_ode_problem(prob_pspm), Tsit5(); saveat = 0.5)
+ode_totals = [sum(u) * h for u in sol_ode.u]
+
+# Exact jump-process ensemble (200 replicates)
+totals_jump, sols_jump = demographic_ensemble(
+    prob_pspm; n_reps = 200, saveat = 0.5, rng = MersenneTwister(101)
+)
+jump_mean = vec(mean(totals_jump; dims = 2))
+jump_sd   = vec(std(totals_jump; dims = 2))
+
+println(&quot;At t = 10.0:&quot;)
+println(&quot;  Deterministic total N:  &quot;, round(ode_totals[end]; digits = 2))
+println(&quot;  Jump ensemble mean N:   &quot;, round(jump_mean[end]; digits = 2),
+        &quot; (SD = &quot;, round(jump_sd[end]; digits = 2), &quot;)&quot;)</code></pre><pre><code class="nohighlight hljs">Mesh bins: 10, h = 0.1, generated reactions: 21
+At t = 10.0:
+  Deterministic total N:  18.88
+  Jump ensemble mean N:   19.1 (SD = 4.28)</code></pre><h2 id="2.-Chemical-Langevin-SDE-for-the-same-PSPM"><a class="docs-heading-anchor" href="#2.-Chemical-Langevin-SDE-for-the-same-PSPM">2. Chemical Langevin SDE for the same PSPM</a><a id="2.-Chemical-Langevin-SDE-for-the-same-PSPM-1"></a><a class="docs-heading-anchor-permalink" href="#2.-Chemical-Langevin-SDE-for-the-same-PSPM" title="Permalink"></a></h2><p>Lowering the same <code>PSPMIPMProblem</code> via <code>to_sde_problem</code> produces a SciML <code>SDEProblem</code> in density coordinates <span>$n_i(t)$</span> with diagonal demographic noise. We simulate an ensemble of 200 Euler–Maruyama trajectories and compare total abundance <span>$\sum_i h \, n_i(t)$</span> with both the deterministic ODE and the exact jump ensemble.</p><pre><code class="language-julia hljs">sde_pspm = to_sde_problem(prob_pspm)
+rng_sde = MersenneTwister(202)
+n_reps_sde = 200
+tgrid = sols_jump[1].t
+totals_sde = Matrix{Float64}(undef, length(tgrid), n_reps_sde)
+
+for r in 1:n_reps_sde
+    # Draw an independent noise trajectory per replicate
+    s = solve(sde_pspm, EM(); dt = 0.02, saveat = tgrid,
+              seed = rand(rng_sde, UInt32))
+    for k in eachindex(tgrid)
+        totals_sde[k, r] = sum(max.(s.u[k], 0.0)) * h
+    end
+end
+
+sde_mean = vec(mean(totals_sde; dims = 2))
+sde_sd   = vec(std(totals_sde; dims = 2))
+println(&quot;CLE SDE at t = 10.0: mean N = &quot;, round(sde_mean[end]; digits = 2),
+        &quot; (SD = &quot;, round(sde_sd[end]; digits = 2), &quot;)&quot;)</code></pre><pre><code class="nohighlight hljs">CLE SDE at t = 10.0: mean N = 19.36 (SD = 4.26)</code></pre><pre><code class="language-julia hljs">p = plot(tgrid, totals_jump[:, 1:20]; color = :steelblue, alpha = 0.2,
+         label = false, xlabel = &quot;Time&quot;, ylabel = &quot;Total abundance N(t)&quot;,
+         title = &quot;PSPM demographic stochasticity: Jump vs. CLE SDE vs. ODE&quot;)
+plot!(p, tgrid, jump_mean; color = :navy, lw = 2.5, label = &quot;Exact jump mean&quot;)
+plot!(p, tgrid, sde_mean; color = :darkorange, lw = 2.5, ls = :dot,
+      label = &quot;CLE SDE mean&quot;)
+plot!(p, sol_ode.t, ode_totals; color = :crimson, lw = 2.0, ls = :dash,
+      label = &quot;Deterministic ODE&quot;)
+p</code></pre><p><img src="../04_demographic_stochasticity_files/figure-commonmark/cell-5-output-1.svg" alt/></p><h2 id="3.-Continuous-IPM-generator:-exact-jumps-and-CLE-SDE"><a class="docs-heading-anchor" href="#3.-Continuous-IPM-generator:-exact-jumps-and-CLE-SDE">3. Continuous IPM generator: exact jumps and CLE SDE</a><a id="3.-Continuous-IPM-generator:-exact-jumps-and-CLE-SDE-1"></a><a class="docs-heading-anchor-permalink" href="#3.-Continuous-IPM-generator:-exact-jumps-and-CLE-SDE" title="Permalink"></a></h2><p><code>ContinuousIPMProblem</code> supports the same two demographic-stochasticity APIs: <code>solve(prob, Demographic())</code> / <code>demographic_ensemble</code> for exact CTMC counts, and <code>to_sde_problem</code> for the multi-channel chemical Langevin SDE.</p><pre><code class="language-julia hljs">dom_ipm = ContinuousDomain(0.0, 4.0, 5)
+# Simple 5-bin continuous-time growth-mortality-recruitment generator
+G = [
+    -0.55  0.00  0.00  0.15  0.30
+     0.35 -0.45  0.00  0.00  0.00
+     0.00  0.30 -0.40  0.00  0.00
+     0.00  0.00  0.25 -0.35  0.00
+     0.00  0.00  0.00  0.20 -0.25
+]
+u0_ipm = [20.0, 15.0, 10.0, 8.0, 5.0]
+prob_ipm = ContinuousIPMProblem(G, dom_ipm, u0_ipm, (0.0, 12.0))
+
+sol_ipm_ode  = solve(prob_ipm, Tsit5(); saveat = 1.0)
+ipm_totals, _ = demographic_ensemble(
+    prob_ipm; n_reps = 150, saveat = 1.0, rng = MersenneTwister(303)
+)
+sde_ipm = to_sde_problem(prob_ipm)
+sol_ipm_sde = solve(sde_ipm, EM(); dt = 0.02, saveat = 1.0, seed = 404)
+
+println(&quot;ContinuousIPMProblem at t = 12.0:&quot;)
+println(&quot;  ODE total:           &quot;, round(sum(sol_ipm_ode.u[end]); digits = 2))
+println(&quot;  Jump ensemble mean:  &quot;, round(mean(ipm_totals[end, :]); digits = 2))
+println(&quot;  Single CLE SDE draw: &quot;, round(sum(max.(sol_ipm_sde.u[end], 0.0)); digits = 2))</code></pre><pre><code class="nohighlight hljs">ContinuousIPMProblem at t = 12.0:
+  ODE total:           18.09
+  Jump ensemble mean:  18.25
+  Single CLE SDE draw: 24.59</code></pre><h2 id="Summary"><a class="docs-heading-anchor" href="#Summary">Summary</a><a id="Summary-1"></a><a class="docs-heading-anchor-permalink" href="#Summary" title="Permalink"></a></h2><ul><li><code>to_demographic_reactions</code> translates a <code>ContinuousIPMProblem</code> or <code>PSPMIPMProblem</code> into a <code>DemographicReactionSystem</code>.</li><li><code>solve(prob, Demographic())</code> and <code>demographic_ensemble</code> realize exact Gillespie jump trajectories (in integer bin counts <span>$N_i = h \, n_i$</span> for PSPMs).</li><li><code>to_sde_problem</code> lowers either problem type to a chemical Langevin <code>SDEProblem</code> for SciML stochastic solvers (<code>StochasticDiffEq.jl</code>), with mesh-consistent variance scaling on <code>PSPMIPMProblem</code>.</li></ul></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../03_pspm_transport/">« PSPM transport on a fixed mesh</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Monday 14 December 2026 05:49">Monday 14 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
