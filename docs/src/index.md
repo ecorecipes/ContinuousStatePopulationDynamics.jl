@@ -2,11 +2,12 @@
 
 Continuous-state, continuous-time population dynamics in Julia.
 
-This package owns the deterministic continuous-time generator, delay, and PSPM
-transport layers that were previously hosted in `IntegralProjectionModels.jl`.
-Broad stochastic continuous-time semantics are intentionally out of scope;
-future stochastic support should layer on top of these deterministic problem
-types in separate extension packages.
+This package owns the continuous-time generator, delay, PSPM transport, and
+demographic-stochasticity layers that were previously hosted in
+`IntegralProjectionModels.jl`. Both deterministic SciML ODE/DDE lowerings and
+finite-population demographic stochasticity (exact mesh-discretized Markov jump
+processes and chemical Langevin SDEs) are supported directly; broader
+environmental stochasticity is intended to layer on top in downstream packages.
 
 ## Continuous IPM problems
 
@@ -30,7 +31,16 @@ PSPMIPMProblem
 ```@docs
 to_ode_problem
 to_dde_problem
+to_sde_problem
 remake
+```
+
+## Demographic stochasticity
+
+```@docs
+to_demographic_reactions
+demographic_ensemble
+ContinuousDemographicSolution
 ```
 
 Use `CommonSolve.solve` with a SciML solver (e.g. `Tsit5()`,

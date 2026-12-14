@@ -141,5 +141,6 @@ end
   alternatives.
 - The lowered ODE state is `vcat(n, aux)`; slice the leading
   `n_states(domain)` entries to recover the density.
-- This closes the CSPD vignette suite covering all concrete
-  problem/structure/domain types.
+- This completes the deterministic ODE, DDE, and PSPM transport suite across
+  vignettes 01–03; see vignette 04 (`04_demographic_stochasticity`) for exact
+  mesh-discretized Markov jump processes and chemical Langevin SDEs.

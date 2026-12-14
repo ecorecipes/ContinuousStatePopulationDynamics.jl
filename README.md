@@ -1,15 +1,16 @@
 # ContinuousStatePopulationDynamics.jl
 
 Continuous-state, continuous-time population dynamics in Julia. This package is
-the deterministic generator / transport sibling of
+the continuous-time sibling of
 [IntegralProjectionModels.jl](https://github.com/ecorecipes/IntegralProjectionModels.jl):
 it takes the same continuous-trait state space and lifts it into continuous
-time via integro-differential generators, delay generator terms, and
-physiologically structured population model (PSPM) transport equations.
+time via integro-differential generators, delay generator terms, physiologically
+structured population model (PSPM) transport equations, and demographic
+stochasticity (exact mesh-discretized Markov jump processes and chemical
+Langevin SDEs).
 
-Broad stochastic continuous-time semantics are intentionally out of scope here;
-future stochastic support should layer on top of these deterministic problem
-types as separate extension packages rather than widening the core backend.
+Broader environmental or spatially correlated stochastic semantics remain out
+of core scope and are intended to layer on top as downstream packages.
 
 ## Features
 
@@ -22,8 +23,13 @@ types as separate extension packages rather than widening the core backend.
   `AbstractTransportDiscretization` (currently `FixedMeshUpwind`) for
   physiologically structured population models and advection-driven trait
   dynamics.
-- **SciML lowering**: `to_ode_problem`, `to_dde_problem`, and
-  `CommonSolve.solve` dispatch into the SciML solver stack.
+- **Demographic stochasticity**: exact mesh-discretized Gillespie jump
+  processes (`to_demographic_reactions`, `solve(prob, Demographic())`,
+  `demographic_ensemble`, `ContinuousDemographicSolution`) and chemical
+  Langevin SDE lowering (`to_sde_problem`) for `ContinuousIPMProblem` and
+  `PSPMIPMProblem`.
+- **SciML lowering**: `to_ode_problem`, `to_dde_problem`, `to_sde_problem`,
+  and `CommonSolve.solve` dispatch into the SciML solver stack.
 - **Resilience operators**: `linearise` (from
   [ResilienceCore.jl](https://github.com/ecorecipes/ResilienceCore.jl)) gives the `Generator`
   (with mesh weights), the Jacobian at an equilibrium, or the periodic operator of a problem,
@@ -35,6 +41,13 @@ types as separate extension packages rather than widening the core backend.
   `ContinuousIPMProblem` / `PSPMIPMProblem` here, rather than through the legacy
   IPM path. The extension is hosted in that package; nothing extra is required
   here.
+
+## Vignettes
+
+- [`01_introduction`](vignettes/01_introduction/01_introduction.md) — continuous-time IPM generator problems and ODE lowering.
+- [`02_delay_continuous`](vignettes/02_delay_continuous/02_delay_continuous.md) — delay-generator continuous-trait dynamics and DDE lowering.
+- [`03_pspm_transport`](vignettes/03_pspm_transport/03_pspm_transport.md) — fixed-mesh upwind PSPM transport and coupled auxiliary state.
+- [`04_demographic_stochasticity`](vignettes/04_demographic_stochasticity/04_demographic_stochasticity.md) — exact mesh-discretized Gillespie jump processes and chemical Langevin SDEs.
 
 ## Installation
 

@@ -1,0 +1,17 @@
+project:
+  type: default
+  render:
+    - "*/*.qmd"
+
+engine: julia
+
+julia:
+  project: "."
+  exeflags: ["--gcthreads=1"]
+
+format:
+  gfm:
+    toc: true
+
+execute:
+  freeze: auto

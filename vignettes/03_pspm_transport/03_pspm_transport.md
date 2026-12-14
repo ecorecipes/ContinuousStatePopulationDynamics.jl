@@ -15,7 +15,9 @@ A **physiologically structured population model (PSPM)** tracks a
 continuous distribution $n(z, t)$ over a trait $z$ that evolves in time
 according to a transport equation:
 
-$$\frac{\partial n}{\partial t} = -\frac{\partial}{\partial z}\bigl(g(z, t)\, n\bigr) - \mu(z, t)\, n + s(z, t),$$
+$$
+\frac{\partial n}{\partial t} = -\frac{\partial}{\partial z}\bigl(g(z, t)\, n\bigr) - \mu(z, t)\, n + s(z, t),
+$$
 
 with a boundary influx at the lower edge representing recruitment. CSPD
 provides `PSPMIPMProblem` for this class of models, with an upwind
@@ -155,5 +157,7 @@ end
   alternatives.
 - The lowered ODE state is `vcat(n, aux)`; slice the leading
   `n_states(domain)` entries to recover the density.
-- This closes the CSPD vignette suite covering all concrete
-  problem/structure/domain types.
+- This completes the deterministic ODE, DDE, and PSPM transport suite
+  across vignettes 01–03; see vignette 04
+  (`04_demographic_stochasticity`) for exact mesh-discretized Markov
+  jump processes and chemical Langevin SDEs.
